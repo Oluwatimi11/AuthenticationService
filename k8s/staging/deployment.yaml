@@ -1,0 +1,120 @@
+apiVersion: extensions/v1beta1
+kind: Deployment
+metadata:
+  name: shq-auth
+  labels:
+    app: shq-auth
+spec:
+  template:
+    metadata:
+      labels:
+        app: shq-auth
+    spec:
+      nodeSelector:
+        kubernetes.azure.com/agentpool: backend
+      containers:
+      #- image: gcr.io/konga-stage/shq-auth:latest
+      - image: konga-registry.igbimo.com/konga-stage/shq-auth:latest
+        name: shq-auth
+        resources:
+          requests:
+            cpu: '250m'
+            memory: '300Mi'
+          limits:
+            cpu: '500m'
+            memory: '500Mi'
+        ports:
+        - containerPort: 80
+          protocol: TCP
+          name: http
+        env:
+        # Application
+        - name: NODE_ENV
+          value: "staging"
+        - name: PORT
+          value: "80"
+        - name: NODE_PATH
+          value: "."
+
+        #Redis
+        - name: REDIS_HOST
+          value: "shq-auth-redis.default.svc.cluster.local"
+        - name: REDIS_PORT
+          value: "6379"
+
+        #Database
+        - name: DATABASE_HOST
+          valueFrom:
+            secretKeyRef:
+              name: shq-auth-secret
+              key: db-host
+        - name: DATABASE_NAME
+          valueFrom:
+            secretKeyRef:
+              name: shq-auth-secret
+              key: db-name
+        - name: DATABASE_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: shq-auth-secret
+              key: db-username
+        - name: DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: shq-auth-secret
+              key: db-password
+        - name: DATABASE_POOL_MIN
+          value: "10"
+        - name: DATABASE_POOL_MAX
+          value: "25"
+
+        #OAuth
+        - name: OAUTH_URL
+          value: "http://auth.default.svc.cluster.local/v2/"
+        - name: OAUTH_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: shq-auth-secret
+              key: oauth-client-id
+        - name: OAUTH_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: shq-auth-secret
+              key: oauth-client-secret
+        - name: OAUTH_REQUEST_TIMEOUT
+          value: "20000"
+
+        - name: JWT_ALGORITHM
+          value: "RS256"
+        - name: JWT_TOKEN_EXPIRY_PERIOD
+          value: "86400"
+        - name: JWT_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: shq-auth-secret
+              key: jwt-private-key
+        - name: JWT_PUBLIC_KEY
+          valueFrom:
+            secretKeyRef:
+              name: shq-auth-secret
+              key: jwt-public-key
+
+        - name: SHQ_URL
+          value: "http://az-staging2-sellerhqmw.igbimo.com/"
+        - name: SHQ_TIMEOUT
+          value: "20000"
+        - name: SHQ_RETRY_COUNT
+          value: "3"
+        - name: SHQ_RETRY_DELAY
+          value: "100"
+
+        - name: TOKEN_KEY_EXPIRY
+          value: "54000"
+
+          # Logging
+        - name: LOGGING_LEVEL
+          value: "debug"
+        - name: LOGGING_CONSOLE
+          value: "true"
+        - name: LOGGING_FILE
+          value: "/var/log/applications/shq-auth/shq-auth.log"

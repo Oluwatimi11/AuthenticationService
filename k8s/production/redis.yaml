@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: shq-auth-redis
+  labels:
+    app: shq-auth-redis
+spec:
+  ports:
+    - port: 6379
+  selector:
+    app: shq-auth-redis
+  type: ClusterIP
+---
+apiVersion: extensions/v1beta1
+kind: Deployment
+metadata:
+  name: shq-auth-redis
+  labels:
+    app: shq-auth-redis
+spec:
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: shq-auth-redis
+    spec:
+      containers:
+      - image: redis:3.2
+        name: redis
+        command: ["redis-server", "--appendonly", "yes"]
+        ports:
+        - containerPort: 6379
+          name: redis
